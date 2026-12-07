@@ -1,7 +1,7 @@
 import { app, BrowserWindow, shell } from 'electron';
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { access, constants, copyFile, rename, rm } from 'node:fs/promises';
+import { access, constants, copyFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -15,6 +15,7 @@ import {
   type Release,
 } from './update-release';
 import { macBundlePath, stageFromDmg, startSwap } from './update-mac';
+import { startWinUpdate } from './update-win';
 import { createUpdatePopup, type UpdateAction, type UpdateView } from './update-window';
 
 const RELEASES_API = 'https://api.github.com/repos/x1ncha0/agent-status/releases/latest';
@@ -33,15 +34,25 @@ const sibling = (exe: string, suffix: string) => exe.replace(/\.exe$/i, suffix);
 const reason = (error: unknown) => (error as Error)?.message || String(error);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Dọn exe cũ và file tải dở còn lại từ lần cập nhật trước. */
-export async function cleanupPreviousUpdate(): Promise<void> {
+/**
+ * Dọn exe cũ và file tải dở còn lại từ lần cập nhật trước. Ngay sau khi cập nhật, launcher của
+ * `.update.exe` vẫn giữ file vài giây nên thử lại một lúc.
+ */
+export async function cleanupPreviousUpdate(attempts = 15): Promise<void> {
   const exe = portableExe();
   if (!exe) return;
   for (const suffix of ['.old.exe', '.update.exe']) {
-    try {
-      await rm(sibling(exe, suffix), { force: true });
-    } catch (error) {
-      console.error('Update cleanup failed:', error);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await rm(sibling(exe, suffix), { force: true });
+        break;
+      } catch (error) {
+        if (attempt >= attempts) {
+          console.error('Update cleanup failed:', error);
+          break;
+        }
+        await wait(2000);
+      }
     }
   }
 }
@@ -124,21 +135,6 @@ async function expectedDigest(
   return digest;
 }
 
-/** Windows cho phép rename exe đang chạy, nên đổi tên bản cũ rồi đưa bản mới vào chỗ của nó. */
-async function install(stage: string, exe: string): Promise<void> {
-  const backup = sibling(exe, '.old.exe');
-  await rm(backup, { force: true });
-  await rename(exe, backup);
-  try {
-    await rename(stage, exe);
-  } catch (error) {
-    await rename(backup, exe).catch(() => {});
-    throw error;
-  }
-  app.relaunch({ execPath: exe, args: [] });
-  app.quit();
-}
-
 export function createUpdater(win: BrowserWindow) {
   const current = app.getVersion().replace(/^v/i, '');
   let busy = false;
@@ -206,7 +202,9 @@ export function createUpdater(win: BrowserWindow) {
       if (target.swap) {
         render({ phase: 'installing' });
         await wait(INSTALL_DELAY_MS);
-        await install(target.file, target.swap);
+        // ppid is the portable launcher, which holds the exe until the app exits.
+        startWinUpdate(target.file, target.swap, [process.pid, process.ppid]);
+        app.quit();
         return;
       }
       if (target.bundle) {
