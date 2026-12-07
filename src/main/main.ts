@@ -15,6 +15,7 @@ import { createWindowsBackend, type SetupPaths } from './integration-backend';
 import { createIntegrationSetup } from './integration';
 import { createAttentionNotifier } from './attention';
 import { cleanupPreviousUpdate, createUpdater } from './updater';
+import { finishWinUpdate, pendingUpdate } from './update-win';
 
 const dataDir = defaultDataDir(process.platform, process.env, app.getPath('appData'));
 mkdirSync(dataDir, { recursive: true });
@@ -22,7 +23,11 @@ app.setPath('userData', path.join(dataDir, 'electron'));
 // A tiny status window gains nothing from GPU compositing; skipping it saves a process' worth of RAM.
 app.disableHardwareAcceleration();
 let tray: Tray;
-if (!app.requestSingleInstanceLock()) app.quit();
+// Started by the previous version to install this exe over it: do that, start it, and exit.
+const update = isWindows ? pendingUpdate(process.env) : undefined;
+if (update && process.env.PORTABLE_EXECUTABLE_FILE)
+  void finishWinUpdate(update, process.env.PORTABLE_EXECUTABLE_FILE).finally(() => app.exit(0));
+else if (!app.requestSingleInstanceLock()) app.quit();
 else
   void app.whenReady().then(() => {
     const monitors = [

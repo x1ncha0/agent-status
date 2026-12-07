@@ -1,5 +1,10 @@
 # Agent Status — Release notes
 
+## 1.3.2 — 07/12/2026
+
+- Sửa lỗi cập nhật trên Windows báo `EBUSY: resource busy or locked`: file `AgentStatus.exe` bị trình khởi chạy portable giữ suốt lúc app chạy nên không thay được. Giờ app tải bản mới về cạnh exe, mở nó rồi thoát; bản mới chờ app cũ tắt hẳn, chép đè lên `AgentStatus.exe` và mở lại. Không chép được thì giữ nguyên bản cũ và mở lại bản cũ.
+- Từ 1.3.1 lên 1.3.2 vẫn phải thay tay: thoát app, tải `AgentStatus.exe` mới rồi chép đè file cũ. Các lần cập nhật sau 1.3.2 chạy tự động.
+
 ## 1.3.1 — 07/12/2026
 
 - Sửa lỗi cửa sổ trạng thái bị trắng hoặc biến mất khi máy thiếu RAM: Windows/Chromium dừng phần giao diện trước, còn app vẫn chạy nên không tự hiện lại. App giờ tự tải lại giao diện (tối đa 3 lần mỗi phút), đẩy lại trạng thái hiện tại và đưa cửa sổ lên trên cùng.
