@@ -19,6 +19,8 @@ import { cleanupPreviousUpdate, createUpdater } from './updater';
 const dataDir = defaultDataDir(process.platform, process.env, app.getPath('appData'));
 mkdirSync(dataDir, { recursive: true });
 app.setPath('userData', path.join(dataDir, 'electron'));
+// A tiny status window gains nothing from GPU compositing; skipping it saves a process' worth of RAM.
+app.disableHardwareAcceleration();
 let tray: Tray;
 if (!app.requestSingleInstanceLock()) app.quit();
 else
