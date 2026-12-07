@@ -4,6 +4,7 @@ import { app, ipcMain, shell, Tray } from 'electron';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { createWindow, showWindow } from './window';
+import { attachRendererRecovery } from './renderer-recovery';
 import { createTray } from './tray';
 import { trayTooltip } from './tray-tooltip';
 import { FileMonitor } from '../monitor/file-monitor';
@@ -76,6 +77,11 @@ else
     });
     app.on('second-instance', show);
     let previous = '';
+    attachRendererRecovery(win, () => {
+      // Fresh renderer: force the next tick to push state and re-assert topmost.
+      previous = '';
+      show();
+    });
     const notifyAttention = createAttentionNotifier(() => shell.beep());
     // Only restore on an empty -> active transition, preserving manual Hide while agents run.
     const updateVisibility = (active: boolean) => {
