@@ -1,5 +1,10 @@
 # Agent Status — Release notes
 
+## 1.3.1 — 07/12/2026
+
+- Sửa lỗi cửa sổ trạng thái bị trắng hoặc biến mất khi máy thiếu RAM: Windows/Chromium dừng phần giao diện trước, còn app vẫn chạy nên không tự hiện lại. App giờ tự tải lại giao diện (tối đa 3 lần mỗi phút), đẩy lại trạng thái hiện tại và đưa cửa sổ lên trên cùng.
+- Tắt tăng tốc phần cứng (GPU) cho cửa sổ trạng thái để bớt một tiến trình và giảm RAM; cửa sổ nhỏ này không cần GPU.
+
 ## 1.3.0 — 30/09/2026
 
 - Theo dõi thêm **Antigravity** (Antigravity 2.0 và Antigravity IDE) trên Windows và macOS: đèn vàng khi agent đang suy nghĩ hoặc chạy tool, xanh khi đã dừng. Antigravity không có đèn đỏ vì không báo lúc đang chờ bạn duyệt. Đèn tự ẩn khi thoát Antigravity.
